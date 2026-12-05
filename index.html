@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>解冻倒计时 · 牛姐 / 华仔 / 尼禄</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=Noto+Serif+SC:wght@700;900&display=swap">
+<style>
+  :root{
+    --bg:#0d0f1a; --card:rgba(255,255,255,.06); --line:rgba(255,255,255,.12); --accent:#8ab6ff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"Noto Sans SC",-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:#fff;min-height:100vh;overflow-x:hidden;
+  }
+  .bg-glow{position:fixed;inset:0;z-index:0;pointer-events:none}
+  .bg-glow::before,.bg-glow::after{content:"";position:absolute;top:-20%;width:60%;height:140%;filter:blur(80px);opacity:.28}
+  .bg-glow::before{left:-10%;background:radial-gradient(circle,#7ab6ff,transparent 65%)}
+  .bg-glow::after{right:-10%;background:radial-gradient(circle,#ff5a4d,transparent 65%)}
+
+  .wrap{position:relative;z-index:1;max-width:1280px;margin:0 auto;padding:32px 20px 48px}
+  .hidden{display:none !important}
+
+  /* ===== 主页 ===== */
+  header.title{text-align:center;margin-bottom:24px}
+  header.title h1{
+    font-family:"Noto Serif SC",serif;font-weight:900;font-size:clamp(26px,5vw,40px);letter-spacing:2px;
+    background:linear-gradient(90deg,#a9d6ff,#fff 45%,#ffb3a7);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  header.title p{margin-top:8px;color:rgba(255,255,255,.55);font-size:14px;letter-spacing:1px}
+
+  .entry-row{display:flex;justify-content:center;margin-bottom:28px}
+  .entry{
+    display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:#fff;
+    padding:12px 26px;border-radius:999px;font-size:15px;font-weight:700;letter-spacing:1px;
+    border:1px solid rgba(255,255,255,.2);
+    background:linear-gradient(90deg,rgba(122,182,255,.18),rgba(255,90,77,.18));
+    transition:transform .2s ease,box-shadow .2s ease;
+  }
+  .entry:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(122,182,255,.25)}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:22px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:24px;overflow:hidden;backdrop-filter:blur(10px);display:flex;flex-direction:column}
+  .card.xmas{border-top:3px solid #7ab6ff}
+  .card.spring{border-top:3px solid #ff5a4d}
+  .card.nero{border-top:3px solid #c9a0ff}
+  .card-head{padding:22px 24px 6px;text-align:center}
+  .card-head .tag{font-size:12px;letter-spacing:3px;opacity:.6;text-transform:uppercase}
+  .card-head h2{font-size:clamp(19px,3vw,24px);font-weight:700;margin-top:6px}
+  .card-head .song{margin-top:6px;font-size:13px;color:rgba(255,255,255,.6);font-style:italic}
+
+  .count{display:flex;justify-content:center;gap:12px;padding:18px 16px 8px}
+  .unit{text-align:center;min-width:62px}
+  .unit .num{font-size:clamp(30px,5vw,42px);font-weight:900;font-variant-numeric:tabular-nums;line-height:1;letter-spacing:1px}
+  .unit .lab{margin-top:6px;font-size:12px;opacity:.55;letter-spacing:1px}
+  .xmas .unit .num{color:#cfe6ff;text-shadow:0 0 18px rgba(122,182,255,.5)}
+  .spring .unit .num{color:#ffd7c9;text-shadow:0 0 18px rgba(255,90,77,.5)}
+  .nero .unit .num{color:#e6d4ff;text-shadow:0 0 18px rgba(201,160,255,.5)}
+  .deadline{text-align:center;font-size:13px;opacity:.6;padding:4px 0 12px}
+
+  .listen{
+    display:inline-flex;align-items:center;gap:7px;margin:0 auto 16px;padding:10px 22px;border-radius:999px;
+    font-size:14px;font-weight:700;letter-spacing:1px;text-decoration:none;color:#fff;
+    border:1px solid var(--line);background:rgba(255,255,255,.08);transition:transform .2s ease,background .2s ease;
+  }
+  .listen:hover{transform:translateY(-2px);background:rgba(255,255,255,.16)}
+  .xmas .listen{box-shadow:0 0 20px rgba(122,182,255,.25)}
+  .spring .listen{box-shadow:0 0 20px rgba(255,90,77,.25)}
+  .nero .listen{box-shadow:0 0 20px rgba(201,160,255,.25)}
+  .listen .dot{width:8px;height:8px;border-radius:50%;background:currentColor;animation:blink 1.2s infinite}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+  .btn-row{display:flex;justify-content:center}
+
+  .photo{position:relative;margin:0 16px 16px;border-radius:18px;overflow:hidden;aspect-ratio:1/1;
+    background:radial-gradient(circle at 50% 30%,#1c2233,#0d0f1a)}
+  .photo .cover{position:absolute;left:50%;top:50%;width:60%;height:60%;transform:translate(-50%,-50%);
+    object-fit:cover;border-radius:6px;display:block;transition:transform .6s ease}
+  .card:hover .photo .cover{transform:translate(-50%,-50%) scale(1.05)}
+  .photo::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(0,0,0,.45))}
+  .photo .caption{position:absolute;left:14px;bottom:12px;z-index:2;font-size:13px;font-weight:700;letter-spacing:1px}
+  .frozen{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;background:rgba(13,15,26,.35);backdrop-filter:blur(2px)}
+  .frozen span{font-size:15px;letter-spacing:4px;padding:8px 18px;border-radius:999px;border:1px solid var(--line);background:rgba(0,0,0,.3)}
+
+  /* ===== 冰块外壳：封面封在中心窗内，冰壳从上往下消退 ===== */
+  .ice{position:absolute;inset:0;z-index:1;pointer-events:none;
+    -webkit-mask-image:linear-gradient(0deg,#000 var(--melt,100%),transparent var(--melt,100%));
+    mask-image:linear-gradient(0deg,#000 var(--melt,100%),transparent var(--melt,100%));
+  }
+  .ice-frame{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+  /* 水滴 */
+  .ice .drop{position:absolute;top:-6px;width:5px;height:10px;border-radius:50%;
+    background:rgba(200,230,255,.75);opacity:var(--drop-op,1);animation:drop 2.6s linear infinite}
+  .ice .drop:nth-of-type(2){left:30%;animation-delay:.9s}
+  .ice .drop:nth-of-type(3){left:64%;animation-delay:1.7s}
+  @keyframes drop{0%{transform:translateY(0);opacity:0}15%{opacity:var(--drop-op,1)}100%{transform:translateY(170px);opacity:0}}
+  /* 冰碴碎片 */
+  .ice .chip{position:absolute;top:-8px;width:6px;height:8px;background:rgba(220,240,255,.85);
+    border-radius:2px;opacity:var(--drop-op,1);animation:chipFall 2.2s linear infinite}
+  .ice .chip:nth-of-type(4){left:18%;animation-delay:.4s}
+  .ice .chip:nth-of-type(5){left:45%;animation-delay:1.1s}
+  .ice .chip:nth-of-type(6){left:78%;animation-delay:1.6s}
+  @keyframes chipFall{0%{transform:translateY(0) rotate(0deg);opacity:0}12%{opacity:var(--drop-op,1)}
+    100%{transform:translateY(150px) rotate(220deg);opacity:0}}
+
+  /* ===== 破冰瞬间：裂纹 / 闪光 / 碎冰迸射 ===== */
+  .crack{position:absolute;inset:0;z-index:4;pointer-events:none;opacity:0;
+    background:
+      linear-gradient(115deg,transparent 48%,rgba(255,255,255,.6) 49%,rgba(255,255,255,.35) 50%,transparent 52%),
+      linear-gradient(25deg,transparent 44%,rgba(255,255,255,.45) 45%,rgba(255,255,255,.2) 46%,transparent 48%),
+      linear-gradient(160deg,transparent 60%,rgba(255,255,255,.35) 61%,transparent 64%);}
+  .break-flash{position:absolute;inset:0;z-index:5;pointer-events:none;opacity:0;
+    background:radial-gradient(circle,rgba(255,255,255,.95) 0%,rgba(180,230,255,.6) 30%,rgba(120,190,255,.25) 55%,transparent 70%);}
+  .shard{position:absolute;width:8px;height:14px;background:linear-gradient(135deg,#eaf6ff,#7fb8e0);
+    top:50%;left:50%;border-radius:2px;opacity:0;z-index:6;pointer-events:none;
+    box-shadow:0 0 6px rgba(180,230,255,.8);}
+
+  footer{margin-top:34px;text-align:center;color:rgba(255,255,255,.35);font-size:12px;line-height:1.8}
+  footer a{color:rgba(255,255,255,.55);text-decoration:none}
+
+  /* ===== MV 弹窗 ===== */
+  .mask{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.72);backdrop-filter:blur(6px);
+    display:none;align-items:center;justify-content:center;padding:20px}
+  .mask.show{display:flex}
+  .mv-box{width:min(880px,100%);background:#11131f;border:1px solid var(--line);border-radius:20px;overflow:hidden}
+  .mv-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px}
+  .mv-head .t{font-weight:700;font-size:15px;letter-spacing:.5px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mv-ext{flex:none;font-size:13px;color:#8ab6ff;text-decoration:none;border:1px solid var(--line);
+    padding:7px 13px;border-radius:999px;transition:background .2s}
+  .mv-ext:hover{background:rgba(255,255,255,.1)}
+  .mv-close{background:rgba(255,255,255,.1);border:1px solid var(--line);color:#fff;width:34px;height:34px;
+    border-radius:50%;cursor:pointer;font-size:16px;flex:none;transition:background .2s}
+  .mv-close:hover{background:rgba(255,255,255,.2)}
+  .mv-frame{aspect-ratio:16/9;width:100%;background:#000}
+  .mv-frame iframe{width:100%;height:100%;border:0;display:block}
+
+  /* ===== 自定义页 ===== */
+  .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;gap:12px;flex-wrap:wrap}
+  .back{color:rgba(255,255,255,.6);text-decoration:none;font-size:14px;border:1px solid var(--line);padding:8px 16px;border-radius:999px;transition:background .2s}
+  .back:hover{background:rgba(255,255,255,.1)}
+  .layout{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  @media (max-width:760px){.layout{grid-template-columns:1fr}}
+  .panel,.preview{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:24px;backdrop-filter:blur(10px)}
+  .panel h3{font-size:15px;letter-spacing:1px;margin-bottom:14px;color:rgba(255,255,255,.85)}
+  .field{margin-bottom:22px}
+  .field label{display:block;font-size:13px;color:rgba(255,255,255,.65);margin-bottom:8px}
+  .file-btn{display:inline-flex;align-items:center;gap:8px;cursor:pointer;padding:11px 18px;border-radius:14px;border:1px dashed var(--line);background:rgba(255,255,255,.05);font-size:14px;transition:background .2s}
+  .file-btn:hover{background:rgba(255,255,255,.12)}
+  .file-btn input{display:none}
+  .hint{margin-top:6px;font-size:12px;color:rgba(255,255,255,.4)}
+  input[type="datetime-local"]{width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:#fff;font-size:15px;font-family:inherit;color-scheme:dark}
+  input[type="datetime-local"]:focus{outline:none;border-color:var(--accent)}
+  #cDate.warn{color:#ff9b9b}
+  .req{color:#ff8a8a;margin-left:4px}
+  .row-actions{display:flex;gap:12px;flex-wrap:wrap}
+  .btn{flex:1;min-width:120px;padding:12px 18px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:#fff;font-size:14px;font-weight:700;cursor:pointer;transition:transform .15s,background .2s;font-family:inherit}
+  .btn:hover{background:rgba(255,255,255,.16);transform:translateY(-1px)}
+  .btn.danger{border-color:rgba(255,120,120,.35);background:rgba(255,90,90,.12);color:#ffb3b3}
+
+  .preview{display:flex;flex-direction:column}
+  .pv-head{text-align:center;margin-bottom:10px}
+  .pv-head .tag{font-size:12px;letter-spacing:3px;opacity:.6;text-transform:uppercase}
+  .pv-title{font-size:20px;font-weight:700;margin-top:6px}
+  #customView .unit .num{color:#e6eeff;text-shadow:0 0 18px rgba(138,182,255,.5)}
+  #customView .deadline{text-align:center;font-size:13px;opacity:.6;padding:4px 0 14px}
+  .photo-box{position:relative;border-radius:18px;overflow:hidden;aspect-ratio:1/1;background:radial-gradient(circle at 50% 30%,#1c2233,#0d0f1a);display:flex;align-items:center;justify-content:center;margin-bottom:14px}
+  .photo-box .cover{position:absolute;left:50%;top:50%;width:60%;height:60%;transform:translate(-50%,-50%);object-fit:cover;border-radius:6px;display:block}
+  .ph-placeholder{color:rgba(255,255,255,.3);font-size:14px;text-align:center;padding:20px}
+  .music{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.05)}
+  .music .play{width:42px;height:42px;border-radius:50%;border:none;cursor:pointer;flex:none;background:var(--accent);color:#0d0f1a;font-size:16px;display:flex;align-items:center;justify-content:center}
+  .music .meta{flex:1;min-width:0}
+  .music .name{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .music .status{font-size:12px;opacity:.55;margin-top:2px}
+  .music.empty{opacity:.5}
+  audio{display:none}
+</style>
+</head>
+<body>
+<div class="bg-glow"></div>
+
+<!-- ================= 视图：主页 ================= -->
+<div class="wrap" id="homeView">
+  <header class="title">
+    <h1>节日解冻倒计时</h1>
+    <p>距离三首「过节 BGM」被迫循环 · 还有多久</p>
+  </header>
+
+  <div class="entry-row">
+    <a class="entry" href="#/custom">⚙️ 自定义倒计时（上传图片 · 设时间 · 导入音乐）</a>
+  </div>
+
+  <div class="grid">
+    <section class="card xmas">
+      <div class="card-head">
+        <div class="tag">Christmas</div>
+        <h2>🎄 圣诞节 · 牛姐</h2>
+        <div class="song">All I Want for Christmas Is You</div>
+      </div>
+      <div class="count" id="xmasCount">
+        <div class="unit"><div class="num" id="xmasD">--</div><div class="lab">天</div></div>
+        <div class="unit"><div class="num" id="xmasH">--</div><div class="lab">时</div></div>
+        <div class="unit"><div class="num" id="xmasM">--</div><div class="lab">分</div></div>
+        <div class="unit"><div class="num" id="xmasS">--</div><div class="lab">秒</div></div>
+      </div>
+      <div class="deadline" id="xmasDate"></div>
+      <div class="btn-row">
+        <a class="listen" data-bv="BV1PJ411b7oL" data-title="Mariah Carey - All I Want for Christmas Is You">
+          <span class="dot"></span>▶ 播放 MV
+        </a>
+      </div>
+      <div class="photo">
+        <img class="cover" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/KtJmbQClpo1zm5xSPPdclzRnnsf" alt="Mariah Carey 圣诞专辑封面">
+        <div class="ice" id="xmasIce"><img class="ice-frame" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/IxFdbnGxQoNUIuxbz5ZcAPWwnTg" alt="冰块"><span class="drop"></span><span class="drop"></span><span class="drop"></span><span class="chip"></span><span class="chip"></span><span class="chip"></span></div>
+        <div class="caption">Mariah Carey</div>
+        <div class="frozen" id="xmasFrozen"><span>🔒 冻结中</span></div>
+      </div>
+    </section>
+
+    <section class="card spring">
+      <div class="card-head">
+        <div class="tag">Spring Festival</div>
+        <h2>🧧 春节 · 华仔</h2>
+        <div class="song">恭喜发财</div>
+      </div>
+      <div class="count" id="springCount">
+        <div class="unit"><div class="num" id="spD">--</div><div class="lab">天</div></div>
+        <div class="unit"><div class="num" id="spH">--</div><div class="lab">时</div></div>
+        <div class="unit"><div class="num" id="spM">--</div><div class="lab">分</div></div>
+        <div class="unit"><div class="num" id="spS">--</div><div class="lab">秒</div></div>
+      </div>
+      <div class="deadline" id="spDate"></div>
+      <div class="btn-row">
+        <a class="listen" data-bv="BV1ad4y1V7wb" data-title="刘德华 - 恭喜发财">
+          <span class="dot"></span>▶ 播放 MV
+        </a>
+      </div>
+      <div class="photo">
+        <img class="cover" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RMkSbSFzBoxme3xrMl6cscsZnrf" alt="刘德华 恭喜发财 贺岁照">
+        <div class="ice" id="spIce"><img class="ice-frame" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/IxFdbnGxQoNUIuxbz5ZcAPWwnTg" alt="冰块"><span class="drop"></span><span class="drop"></span><span class="drop"></span><span class="chip"></span><span class="chip"></span><span class="chip"></span></div>
+        <div class="caption">刘德华</div>
+        <div class="frozen" id="spFrozen"><span>🔒 冻结中</span></div>
+      </div>
+    </section>
+
+    <section class="card nero">
+      <div class="card-head">
+        <div class="tag">FGO JP · Christmas</div>
+        <h2>🎅 圣诞节 · 尼禄</h2>
+        <div class="song">Padoru Padoru · 走れソリよ</div>
+      </div>
+      <div class="count" id="neroCount">
+        <div class="unit"><div class="num" id="neroD">--</div><div class="lab">天</div></div>
+        <div class="unit"><div class="num" id="neroH">--</div><div class="lab">时</div></div>
+        <div class="unit"><div class="num" id="neroM">--</div><div class="lab">分</div></div>
+        <div class="unit"><div class="num" id="neroS">--</div><div class="lab">秒</div></div>
+      </div>
+      <div class="deadline" id="neroDate"></div>
+      <div class="btn-row">
+        <a class="listen" data-bv="BV1bu4y1K7Wn" data-title="尼禄 Nero - Padoru Padoru"><span class="dot"></span>▶ 播放 MV</a>
+      </div>
+      <div class="photo">
+        <img class="cover" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/UZwIbKBl1odeFLxwT3CcUfZonfd" alt="Padoru 圣诞装 Q 版尼禄">
+        <div class="ice" id="neroIce"><img class="ice-frame" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/IxFdbnGxQoNUIuxbz5ZcAPWwnTg" alt="冰块"><span class="drop"></span><span class="drop"></span><span class="drop"></span><span class="chip"></span><span class="chip"></span><span class="chip"></span></div>
+        <div class="caption">Nero · Padoru</div>
+        <div class="frozen" id="neroFrozen"><span>🔒 冻结中</span></div>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <div>倒计时为本地实时计算；圣诞固定每年 12 月 25 日，春节取当年正月初一。</div>
+    <div style="margin-top:4px">MV 由 B 站播放器嵌入加载，版权归原作者/版权方所有；若原视频下架或关闭嵌入，则无法播放。</div>
+    <div style="margin-top:6px">反馈邮箱：<a href="mailto:ycccc1210@163.com">ycccc1210@163.com</a> · 源码与预设 JSON：<a href="#" onclick="return false">GitHub 仓库</a></div>
+  </footer>
+</div>
+
+<!-- ================= 视图：自定义 ================= -->
+<div class="wrap hidden" id="customView">
+  <div class="topbar">
+    <div>
+      <h1 style="font-family:'Noto Serif SC',serif;font-weight:900;font-size:clamp(24px,4vw,32px);letter-spacing:1px">⚙️ 自定义倒计时</h1>
+      <div class="sub" style="margin-top:6px;color:rgba(255,255,255,.5);font-size:13px">上传图片、设定目标时间、导入本地音乐；不满意可一键撤回。</div>
+    </div>
+    <a class="back" href="#/">← 返回主页</a>
+  </div>
+
+  <div class="layout">
+    <section class="panel">
+      <h3>设置项</h3>
+      <div class="field">
+        <label>① 上传图片（本地选择，仅在本机预览）</label>
+        <label class="file-btn"><span>🖼️ 选择图片</span><input type="file" id="imgInput" accept="image/*"></label>
+        <div class="hint">图片不会上传到服务器，刷新页面后需重新选择。</div>
+      </div>
+      <div class="field">
+        <label>② 设定目标时间<span class="req">* 必填</span></label>
+        <input type="datetime-local" id="timeInput">
+        <div class="hint" id="timeHint">必须是晚于现在的未来时间，否则倒计时不生效。</div>
+      </div>
+      <div class="field">
+        <label>③ 导入音乐（本地音频文件）</label>
+        <label class="file-btn"><span>🎵 选择音乐</span><input type="file" id="musicInput" accept="audio/*"></label>
+        <div class="hint">仅在本机播放，不联网、不上传；请确保你对该音频有合法使用权。</div>
+      </div>
+      <div class="row-actions">
+        <button class="btn danger" id="resetBtn">↩️ 撤回全部（清空重来）</button>
+      </div>
+    </section>
+
+    <section class="preview">
+      <div class="pv-head">
+        <div class="tag">Preview</div>
+        <div class="pv-title" id="pvTitle">我的自定义倒计时</div>
+      </div>
+      <div class="count">
+        <div class="unit"><div class="num" id="cD">--</div><div class="lab">天</div></div>
+        <div class="unit"><div class="num" id="cH">--</div><div class="lab">时</div></div>
+        <div class="unit"><div class="num" id="cM">--</div><div class="lab">分</div></div>
+        <div class="unit"><div class="num" id="cS">--</div><div class="lab">秒</div></div>
+      </div>
+      <div class="deadline" id="cDate">请在左侧设定目标时间</div>
+      <div class="photo-box" id="photoBox">
+        <div class="ph-placeholder" id="phPlaceholder">📷 这里会显示你上传的图片</div>
+        <img id="pvImg" class="cover" alt="自定义图片" style="display:none">
+        <div class="ice" id="cIce"><img class="ice-frame" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/IxFdbnGxQoNUIuxbz5ZcAPWwnTg" alt="冰块"><span class="drop"></span><span class="drop"></span><span class="drop"></span><span class="chip"></span><span class="chip"></span><span class="chip"></span></div>
+      </div>
+      <div class="music empty" id="musicBox">
+        <button class="play" id="playBtn" disabled>▶</button>
+        <div class="meta">
+          <div class="name" id="musicName">未导入音乐</div>
+          <div class="status" id="musicStatus">选择本地音频后可在此播放</div>
+        </div>
+      </div>
+      <audio id="audioEl"></audio>
+    </section>
+  </div>
+
+  <footer>本页所有图片、音频均来自你本机选择的文件，通过浏览器本地临时引用，不会被保存或上传。</footer>
+</div>
+
+<!-- ===== MV 弹窗 ===== -->
+<div class="mask" id="mvMask">
+  <div class="mv-box">
+    <div class="mv-head">
+      <span class="t" id="mvTitle">MV</span>
+      <a class="mv-ext" id="mvExt" target="_blank" rel="noopener">↗ B站打开</a>
+      <button class="mv-close" id="mvClose" aria-label="关闭">✕</button>
+    </div>
+    <div class="mv-frame"><iframe id="mvFrame" allowfullscreen="allowfullscreen" scrolling="no"></iframe></div>
+  </div>
+</div>
+
+<script>
+/* ---------- MV 弹窗 ---------- */
+(function(){
+  const mask = document.getElementById("mvMask");
+  const frame = document.getElementById("mvFrame");
+  const title = document.getElementById("mvTitle");
+  const ext = document.getElementById("mvExt");
+  const closeBtn = document.getElementById("mvClose");
+
+  function openMV(bv, name){
+    title.textContent = name;
+    frame.src = "https://player.bilibili.com/player.html?bvid=" + bv + "&autoplay=0&danmaku=0&high_quality=1";
+    ext.href = "https://www.bilibili.com/video/" + bv;
+    mask.classList.add("show");
+    document.body.style.overflow = "hidden";
+  }
+  window.openMV = openMV;
+  function closeMV(){
+    mask.classList.remove("show");
+    frame.src = "";   // 清空以停止加载/播放
+    document.body.style.overflow = "";
+  }
+  document.querySelectorAll("[data-bv]").forEach(btn => {
+    btn.addEventListener("click", e => {
+      e.preventDefault();
+      openMV(btn.dataset.bv, btn.dataset.title);
+    });
+  });
+  closeBtn.addEventListener("click", closeMV);
+  mask.addEventListener("click", e => { if (e.target === mask) closeMV(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeMV(); });
+})();
+
+/* ---------- 路由 ---------- */
+function route(){
+  const hash = location.hash || "#/";
+  const home = document.getElementById("homeView");
+  const custom = document.getElementById("customView");
+  if (hash.indexOf("custom") !== -1){
+    home.classList.add("hidden"); custom.classList.remove("hidden");
+  } else {
+    custom.classList.add("hidden"); home.classList.remove("hidden");
+  }
+}
+window.addEventListener("hashchange", route);
+route();
+
+/* ---------- 主页倒计时 ---------- */
+function nextChristmas(now){
+  let y = now.getFullYear();
+  let d = new Date(y, 11, 25, 0, 0, 0);
+  if (now > d) d = new Date(y + 1, 11, 25, 0, 0, 0);
+  return d;
+}
+function prevChristmas(now){
+  let y = now.getFullYear();
+  let d = new Date(y, 11, 25, 0, 0, 0);
+  if (now <= d) d = new Date(y - 1, 11, 25, 0, 0, 0);
+  return d;
+}
+function nextSpring(now){
+  const targets = [ new Date(2027, 1, 6, 0, 0, 0) ];
+  for (const t of targets){ if (now < t) return t; }
+  return targets[targets.length - 1];
+}
+/* 春节上一周期起点（2026 正月初一 2026-02-17），用于融化进度基准 */
+const SPRING_PREV = new Date(2026, 1, 17, 0, 0, 0);
+function pad(n){ return String(n).padStart(2, "0"); }
+
+/* ---------- 破冰瞬间特效（只触发一次） ---------- */
+const brokenSet = new Set();
+function iceBreak(container, key, onDone){
+  if (brokenSet.has(key)){ if (onDone) onDone(); return; }
+  brokenSet.add(key);
+  let crack = container.querySelector(".crack");
+  if (!crack){ crack = document.createElement("div"); crack.className = "crack"; container.appendChild(crack); }
+  let flash = container.querySelector(".break-flash");
+  if (!flash){ flash = document.createElement("div"); flash.className = "break-flash"; container.appendChild(flash); }
+  crack.animate([{opacity:0},{opacity:.9},{opacity:0}],{duration:320,easing:"ease-out"});
+  flash.animate([{opacity:0},{opacity:1},{opacity:0}],{duration:420,easing:"ease-out"});
+  const count = 18;
+  for (let i=0;i<count;i++){
+    const shard = document.createElement("div");
+    shard.className = "shard"; container.appendChild(shard);
+    const angle = (Math.PI*2*i)/count + Math.random()*0.3;
+    const dist = 120 + Math.random()*70;
+    const dx = Math.cos(angle)*dist, dy = Math.sin(angle)*dist;
+    const rot = (Math.random()*720)-360, scale = .6+Math.random()*.8;
+    shard.animate([
+      {transform:"translate(-50%,-50%) scale(.2) rotate(0deg)",opacity:0},
+      {opacity:1,offset:.1},
+      {transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(${scale}) rotate(${rot}deg)`,opacity:0}
+    ],{duration:900+Math.random()*400,easing:"cubic-bezier(.15,.6,.3,1)"}).onfinish = () => shard.remove();
+  }
+  if (onDone) setTimeout(onDone, 350);
+}
+
+/* 主页卡片：prefix -> MV 信息 */
+const HOME_CARDS = {
+  xmas: { bv:"BV1PJ411b7oL", title:"Mariah Carey - All I Want for Christmas Is You" },
+  sp:   { bv:"BV1ad4y1V7wb", title:"刘德华 - 恭喜发财" },
+  nero: { bv:"BV1bu4y1K7Wn", title:"尼禄 Nero - Padoru Padoru" }
+};
+
+function render(prefix, prev, target){
+  const now = new Date();
+  const $ = id => document.getElementById(id);
+  const dateEl = $(prefix + "Date"), frozenEl = $(prefix + "Frozen"), ice = $(prefix + "Ice");
+  let diff = target - now;
+  if (diff <= 0){
+    $(prefix + "Count").querySelectorAll(".num").forEach(e => e.textContent = "00");
+    dateEl.textContent = "已经到了，BGM 开始循环 🎉";
+    frozenEl.style.display = "none";
+    if (ice){ ice.style.setProperty("--melt", "0%"); }
+    const card = HOME_CARDS[prefix];
+    const listen = document.querySelector(`[data-bv="${card ? card.bv : ""}"]`);
+    if (listen) listen.innerHTML = '<span class="dot"></span>▶ 已解冻，播放 MV';
+    const photo = ice ? ice.parentElement : null;
+    if (photo && card){
+      iceBreak(photo, prefix, () => { if (window.openMV) window.openMV(card.bv, card.title); });
+    }
+    return;
+  }
+  // 临近最后 2 个月才开始阶梯化开，之前保持满冰；未到点始终保留一层冰，最后一档到点才进
+  const STEPS = 5;
+  const WINDOW = 2 * 30 * 86400000;   // 融化预热窗口：到点前 2 个月
+  const meltStart = target.getTime() - WINDOW;
+  let melt = 1;
+  if (now.getTime() > meltStart){
+    const wspan = target.getTime() - meltStart;
+    const step = Math.max(0, Math.min(STEPS - 1, Math.floor(((now.getTime() - meltStart) / wspan) * STEPS)));
+    melt = Math.max(0.25, 1 - step / STEPS);
+  }
+  if (ice){
+    ice.style.setProperty("--melt", (melt * 100).toFixed(2) + "%");
+    ice.style.setProperty("--drop-op", melt.toFixed(2));
+  }
+  const d = Math.floor(diff / 86400000);
+  const h = Math.floor(diff / 3600000) % 24;
+  const m = Math.floor(diff / 60000) % 60;
+  const s = Math.floor(diff / 1000) % 60;
+  $(prefix + "D").textContent = d; $(prefix + "H").textContent = pad(h);
+  $(prefix + "M").textContent = pad(m); $(prefix + "S").textContent = pad(s);
+  dateEl.textContent = target.toLocaleDateString("zh-CN", { year:"numeric", month:"long", day:"numeric", weekday:"long" });
+}
+function tickHome(){
+  const now = new Date();
+  render("xmas", prevChristmas(now), nextChristmas(now));
+  render("sp", SPRING_PREV, nextSpring(now));
+  render("nero", prevChristmas(now), nextChristmas(now));
+}
+tickHome();
+setInterval(tickHome, 1000);
+
+/* ---------- 自定义页 ---------- */
+(function(){
+  const $ = id => document.getElementById(id);
+  const imgInput = $("imgInput"), musicInput = $("musicInput"), timeInput = $("timeInput");
+  const pvImg = $("pvImg"), phPlaceholder = $("phPlaceholder");
+  const audioEl = $("audioEl"), playBtn = $("playBtn"), musicName = $("musicName"),
+        musicStatus = $("musicStatus"), musicBox = $("musicBox");
+  let imgUrl = null, musicUrl = null, remain0c = null;
+  const cIce = $("cIce");
+
+  imgInput.addEventListener("change", e => {
+    const f = e.target.files[0]; if (!f) return;
+    if (imgUrl) URL.revokeObjectURL(imgUrl);
+    imgUrl = URL.createObjectURL(f);
+    pvImg.src = imgUrl; pvImg.style.display = "block"; phPlaceholder.style.display = "none";
+  });
+
+  musicInput.addEventListener("change", e => {
+    const f = e.target.files[0]; if (!f) return;
+    if (musicUrl) URL.revokeObjectURL(musicUrl);
+    musicUrl = URL.createObjectURL(f);
+    audioEl.src = musicUrl;
+    musicName.textContent = f.name;
+    musicBox.classList.remove("empty"); playBtn.disabled = false;
+    musicStatus.textContent = "已就绪，点击播放";
+  });
+
+  playBtn.addEventListener("click", () => {
+    if (!audioEl.src) return;
+    if (audioEl.paused){ audioEl.play(); } else { audioEl.pause(); }
+  });
+  audioEl.addEventListener("play", () => { playBtn.textContent = "⏸"; musicStatus.textContent = "播放中…"; });
+  audioEl.addEventListener("pause", () => { playBtn.textContent = "▶"; musicStatus.textContent = "已暂停"; });
+  audioEl.addEventListener("ended", () => { playBtn.textContent = "▶"; musicStatus.textContent = "播放结束"; });
+
+  function clearCount(msg, warn){
+    const $d=$("cD"),$h=$("cH"),$m=$("cM"),$s=$("cS"),$date=$("cDate");
+    [$d,$h,$m,$s].forEach(e => e.textContent = "--");
+    $date.textContent = msg;
+    $date.classList.toggle("warn", !!warn);
+    if (cIce){ cIce.style.setProperty("--melt", "0%"); }
+  }
+  function tickCustom(){
+    const val = timeInput.value;
+    const $date = $("cDate");
+    if (!val){ remain0c = null; clearCount("请先设定目标时间"); return; }
+    const target = new Date(val), now = new Date();
+    const diff = target - now;
+    if (diff <= 0){
+      if (remain0c !== null){
+        // 之前是合法未来时间，现在到点：破冰 + 播放本地音频
+        remain0c = null;
+        [$("cD"),$("cH"),$("cM"),$("cS")].forEach(e => e.textContent = "00");
+        $date.textContent = "已经到了，音乐响起 🎉";
+        $date.classList.remove("warn");
+        if (cIce) cIce.style.setProperty("--melt", "0%");
+        iceBreak($("photoBox"), "custom", () => { if (audioEl.src) audioEl.play().catch(()=>{}); });
+        return;
+      }
+      remain0c = null; clearCount("⚠️ 时间不能早于现在，请重新选择", true); return;
+    }
+    $date.classList.remove("warn");
+    if (remain0c === null) remain0c = diff;
+    const melt = Math.max(0, Math.min(1, diff / remain0c));
+    if (cIce){
+      cIce.style.setProperty("--melt", (melt * 100).toFixed(2) + "%");
+      cIce.style.setProperty("--drop-op", melt.toFixed(2));
+    }
+    const $d=$("cD"),$h=$("cH"),$m=$("cM"),$s=$("cS");
+    const d=Math.floor(diff/86400000), h=Math.floor(diff/3600000)%24,
+          m=Math.floor(diff/60000)%60, s=Math.floor(diff/1000)%60;
+    $d.textContent=d;$h.textContent=pad(h);$m.textContent=pad(m);$s.textContent=pad(s);
+    $date.textContent = target.toLocaleDateString("zh-CN",{year:"numeric",month:"long",day:"numeric",weekday:"long"})
+      + " " + target.toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit"});
+  }
+  timeInput.addEventListener("input", () => { remain0c = null; tickCustom(); });
+  tickCustom();
+  setInterval(tickCustom, 1000);
+
+  $("resetBtn").addEventListener("click", () => {
+    audioEl.pause(); audioEl.removeAttribute("src"); audioEl.load();
+    if (imgUrl){ URL.revokeObjectURL(imgUrl); imgUrl = null; }
+    if (musicUrl){ URL.revokeObjectURL(musicUrl); musicUrl = null; }
+    remain0c = null;
+    brokenSet.delete("custom");
+    imgInput.value = ""; musicInput.value = ""; timeInput.value = "";
+    pvImg.style.display = "none"; pvImg.removeAttribute("src");
+    phPlaceholder.style.display = "block";
+    musicName.textContent = "未导入音乐"; musicStatus.textContent = "选择本地音频后可在此播放";
+    musicBox.classList.add("empty"); playBtn.disabled = true; playBtn.textContent = "▶";
+    tickCustom();
+  });
+})();
+</script>
+</body>
+</html>
