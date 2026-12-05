@@ -11,7 +11,7 @@
 - 自定义倒计时：上传图片、导入本地音频、校验未来时间
 - 纯前端，无后端，本地运行
 
-## 📺 原演示视频
+## 📺 视频来源
 [恭喜发财](https://www.bilibili.com/video/BV1ad4y1V7wb)
 
 [All I Want for Christmas Is You](https://www.bilibili.com/video/BV1PJ411b7oL)
